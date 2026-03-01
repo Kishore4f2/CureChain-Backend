@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CureChain Structured Logging Configuration
+  -  Development: human-readable console output  (SPRING_PROFILES_ACTIVE=dev)
+  -  Production : JSON console output            (SPRING_PROFILES_ACTIVE=prod)
+-->
+<configuration>
+
+    <!-- ── DEVELOPMENT PROFILE ──────────────────────────────────────────────── -->
+    <springProfile name="dev,default">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+                <pattern>%d{HH:mm:ss.SSS} %5p [%15.15t] %-40.40logger{39} : %m%n%ex</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+
+        <!-- File appender for capturing full startup log (useful for debugging) -->
+        <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+            <file>C:/CureChainLogs/app.log</file>
+            <append>false</append>
+            <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+                <pattern>%d{HH:mm:ss.SSS} %5p [%15.15t] %-40.40logger{39} : %m%n%ex</pattern>
+            </encoder>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+        </root>
+
+        <logger name="com.curechain"                              level="DEBUG"/>
+        <logger name="org.springframework.security"               level="WARN"/>
+        <logger name="org.hibernate.SQL"                          level="DEBUG"/>
+        <logger name="org.hibernate.type.descriptor.sql.BasicBinder" level="TRACE"/>
+    </springProfile>
+
+    <!-- ── PRODUCTION PROFILE — structured JSON ─────────────────────────────── -->
+    <springProfile name="prod">
+        <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <includeMdcKeyName>traceId</includeMdcKeyName>
+                <includeMdcKeyName>userId</includeMdcKeyName>
+                <includeMdcKeyName>requestId</includeMdcKeyName>
+                <customFields>{"service":"curechain-backend"}</customFields>
+                <fieldNames>
+                    <timestamp>@timestamp</timestamp>
+                    <version>[ignore]</version>
+                </fieldNames>
+                <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                    <maxDepthPerCause>20</maxDepthPerCause>
+                    <rootCauseFirst>true</rootCauseFirst>
+                </throwableConverter>
+            </encoder>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="JSON_CONSOLE"/>
+        </root>
+
+        <logger name="com.curechain"    level="INFO"/>
+        <logger name="org.springframework" level="WARN"/>
+        <logger name="org.hibernate"    level="WARN"/>
+        <logger name="io.ipfs"          level="WARN"/>
+        <logger name="org.web3j"        level="WARN"/>
+    </springProfile>
+
+</configuration>

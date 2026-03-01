@@ -1,0 +1,35 @@
+# ─── Compiled output ──────────────────────
+target/
+*.class
+*.jar
+*.war
+
+# ─── Maven wrapper ────────────────────────
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# ─── IDE ──────────────────────────────────
+.idea/
+*.iml
+*.iws
+.vscode/
+*.code-workspace
+
+# ─── OS ───────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ─── Secrets — NEVER commit these ─────────
+.env
+*.env.local
+*.env.production
+src/main/resources/application-local.properties
+
+# ─── Logs ─────────────────────────────────
+logs/
+*.log
+
+# ─── Docker ───────────────────────────────
+# docker-compose.override.yml can hold local overrides
+docker-compose.override.yml

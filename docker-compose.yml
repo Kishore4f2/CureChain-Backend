@@ -1,0 +1,86 @@
+# =============================================================================
+# CureChain — docker-compose.yml
+# Services: MySQL 8, CureChain Backend
+# Usage:    docker-compose up -d
+# =============================================================================
+
+services:
+
+  # ─── MySQL Database ──────────────────────────────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: curechain-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-curechain_db}
+      MYSQL_USER: ${DB_USER:-curechain}
+      MYSQL_PASSWORD: ${DB_PASS}
+    ports:
+      - "3306:3306"
+    volumes:
+      # Persist database data across container restarts
+      - curechain_db_data:/var/lib/mysql
+      # Optional: mount SQL init scripts from ./docker/mysql-init/
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${DB_USER:-curechain}", "-p${DB_PASS}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - curechain-net
+
+  # ─── CureChain Spring Boot Backend ──────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: curechain-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy # Wait until MySQL passes its health check
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      # Spring profile: use 'prod' for production JSON logging & config
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+
+      # Database
+      DB_HOST: db # Docker service name — DNS resolves within network
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-curechain_db}
+      DB_USER: ${DB_USER:-curechain}
+      DB_PASS: ${DB_PASS}
+
+      # JWT
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-900000}
+      JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-604800000}
+
+      # Blockchain (Ganache / Infura / production node)
+      BLOCKCHAIN_URL: ${BLOCKCHAIN_URL:-http://host.docker.internal:8545}
+      CONTRACT_ADDRESS: ${CONTRACT_ADDRESS}
+      PRIVATE_KEY: ${PRIVATE_KEY}
+
+      # IPFS
+      IPFS_HOST: ${IPFS_HOST:-host.docker.internal}
+      IPFS_PORT: ${IPFS_PORT:-5001}
+
+      # Security
+      MAX_LOGIN_ATTEMPTS: ${MAX_LOGIN_ATTEMPTS:-5}
+      LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+    networks:
+      - curechain-net
+
+# ─── Volumes ──────────────────────────────────────────────────────────────────
+volumes:
+  curechain_db_data:
+    driver: local
+
+# ─── Networks ─────────────────────────────────────────────────────────────────
+networks:
+  curechain-net:
+    driver: bridge
